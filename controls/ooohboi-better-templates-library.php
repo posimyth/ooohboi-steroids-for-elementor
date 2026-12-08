@@ -168,9 +168,9 @@ class OoohBoi_Better_Templates_Library {
 							$add_thumb_link, 
 							get_the_ID(), 
 							'#', 
-							$img_set, 
+							esc_url( $img_set ), 
 							$remove_thumb, 
-							get_the_title()
+							esc_attr( get_the_title() )
 						);
 		
 					} else esc_html_e( 'Your theme doesn\'t support Featured Image…', 'ooohboi-steroids' );
@@ -181,8 +181,8 @@ class OoohBoi_Better_Templates_Library {
 
 					printf( 
 					'<a href="%1$s" class="btl-export-button"><img src="%2$s" alt="OoohBoi TM" />%3$s</a>', 
-					self::btl_get_export_link( get_the_ID() ), 
-					OoohBoi_Steroids::$OBS_DIR . 'assets/img/ooohboi-tm.svg', 
+					esc_url( self::btl_get_export_link( get_the_ID() ) ), 
+					esc_url( OoohBoi_Steroids::$OBS_DIR . 'assets/img/ooohboi-tm.svg' ), 
 					esc_html__( 'Export with BTL', 'ooohboi-steroids' ) 
 					);
 
@@ -277,13 +277,13 @@ class OoohBoi_Better_Templates_Library {
 			<# if( thumbnail ) { #>
 				<div class="ele-btl-media-wrapper"><a id="ele-btl-insert-media_{{ template_id }}" data-elebtlid="{{ template_id }}" href="#"><span></span><img src="{{ thumbnail }}" /></a><em id="ele-btl-delete-media_{{ template_id }}" data-elebtlid="{{ template_id }}" title="<?php esc_html_e( 'Delete?', 'ooohboi-steroids' ); ?>"></em></div>
 			<# } else { #>
-				<div class="ele-btl-media-wrapper default"><a id="ele-btl-insert-media_{{ template_id }}" data-elebtlid="{{ template_id }}" href="#"><span></span><img src="<?php echo OoohBoi_Steroids::$OBS_DIR . 'assets/img/ele-btl-preview-placeholder.png'; ?>" /></a></div>
+				<div class="ele-btl-media-wrapper default"><a id="ele-btl-insert-media_{{ template_id }}" data-elebtlid="{{ template_id }}" href="#"><span></span><img src="<?php echo esc_url( OoohBoi_Steroids::$OBS_DIR . 'assets/img/ele-btl-preview-placeholder.png' ); ?>" /></a></div>
 			<# } #>
 	
-			<div class="elementor-template-library-template-name elementor-template-library-local-column-1 ele-btl-data">{{{ title }}}</div>
-			<div class="elementor-template-library-template-meta elementor-template-library-template-type elementor-template-library-local-column-2 ele-btl-data"><span class="ele-btl-label"><?php esc_html_e( 'Type:', 'ooohboi-steroids' ); ?></span> {{{ elementor.translate( type ) }}}, <?php esc_html_e( 'By:', 'ooohboi-steroids' ); ?> {{{ author }}}</div>
+			<div class="elementor-template-library-template-name elementor-template-library-local-column-1 ele-btl-data">{{ title }}</div>
+			<div class="elementor-template-library-template-meta elementor-template-library-template-type elementor-template-library-local-column-2 ele-btl-data"><span class="ele-btl-label"><?php esc_html_e( 'Type:', 'ooohboi-steroids' ); ?></span> {{ elementor.translate( type ) }}, <?php esc_html_e( 'By:', 'ooohboi-steroids' ); ?> {{ author }}</div>
 			<div class="elementor-template-library-template-meta elementor-template-library-template-author elementor-template-library-local-column-3 ele-btl-data ele-flex"><span class="ele-btl-label"><?php esc_html_e( 'Shortcode:', 'ooohboi-steroids' ); ?></span> <input type="text" onfocus="this.select()" value='[elementor-template id="{{ template_id }}"]'></div>
-			<div class="elementor-template-library-template-meta elementor-template-library-template-date elementor-template-library-local-column-4 ele-btl-data"><span class="ele-btl-label"><?php esc_html_e( 'Created:', 'ooohboi-steroids' ); ?></span> {{{ human_date }}}</div>
+			<div class="elementor-template-library-template-meta elementor-template-library-template-date elementor-template-library-local-column-4 ele-btl-data"><span class="ele-btl-label"><?php esc_html_e( 'Created:', 'ooohboi-steroids' ); ?></span> {{ human_date }}</div>
 			<div class="elementor-template-library-template-controls elementor-template-library-local-column-5">
 				<button class="elementor-template-library-template-preview ele-btl-button">
 					<span class="elementor-button-title"><?php esc_html_e( 'Preview', 'ooohboi-steroids' ); ?></span>
@@ -342,9 +342,18 @@ class OoohBoi_Better_Templates_Library {
 			self::btl_handle_direct_action_error( 'Access Denied' );
 		}
 
-		$action = sanitize_key( $_REQUEST[ 'the_action' ] );
+		// Security: only allow whitelisted actions, never call arbitrary class methods from request data.
+		$action          = isset( $_REQUEST[ 'the_action' ] ) ? sanitize_key( wp_unslash( $_REQUEST[ 'the_action' ] ) ) : '';
+		$allowed_actions = [ 'btl_export_template' ];
 
-		$result = self::$action( $_REQUEST );
+		if ( ! in_array( $action, $allowed_actions, true ) ) {
+			self::btl_handle_direct_action_error( 'Access Denied' );
+		}
+
+		$result = self::$action( [
+			'source'      => isset( $_REQUEST[ 'source' ] ) ? sanitize_key( wp_unslash( $_REQUEST[ 'source' ] ) ) : '',
+			'template_id' => isset( $_REQUEST[ 'template_id' ] ) ? absint( $_REQUEST[ 'template_id' ] ) : 0,
+		] );
 
 		if ( is_wp_error( $result ) ) {
 			self::btl_handle_direct_action_error( $result->get_error_message() . '.' );
@@ -409,6 +418,10 @@ class OoohBoi_Better_Templates_Library {
 			return $validate_args;
 		}
 
+		if ( 'local' !== $args[ 'source' ] ) {
+			return new \WP_Error( 'template_error', 'Template source not found' );
+		}
+
 		$manager_source = new Manager();
 		$source = $manager_source->get_source( $args[ 'source' ] );
 
@@ -416,7 +429,13 @@ class OoohBoi_Better_Templates_Library {
 			return new \WP_Error( 'template_error', 'Template source not found' );
 		}
 
-		return self::btl_download_template( $args[ 'template_id' ] );
+		$template_id = absint( $args[ 'template_id' ] );
+
+		if ( ! self::btl_can_export_template( $template_id ) ) {
+			return new \WP_Error( 'access_denied', 'You are not allowed to export this template' );
+		}
+
+		return self::btl_download_template( $template_id );
 
     }
 
@@ -456,6 +475,10 @@ class OoohBoi_Better_Templates_Library {
     private static function btl_prepare_template_export( $template_id ) {
 
         $document = Plugin::$instance->documents->get( $template_id );
+
+		if ( ! $document ) {
+			return new \WP_Error( 'template_error', 'Template not found' );
+		}
 
         $template_data = $document->get_export_data();
         
@@ -544,11 +567,34 @@ class OoohBoi_Better_Templates_Library {
 	}
 
 	/*
+	 	* Check the current user is allowed to export the given local template
+		*
+		* @since 2.1.29
+		*
+		* @access private
+	*/
+	private static function btl_can_export_template( $template_id ) {
+
+		if ( ! $template_id ) {
+			return false;
+		}
+
+		$post = get_post( $template_id );
+
+		if ( ! $post || Source_Local::CPT !== $post->post_type ) {
+			return false;
+		}
+
+		return current_user_can( 'edit_post', $template_id );
+
+	}
+
+	/*
 	 	* Arguments mismatch chck
 		*
 		* @since 1.0.0
 		*
-		* @access public 
+		* @access public
 	*/
 	private static function btl_ensure_args( array $required_args, array $specified_args ) {
 
@@ -675,6 +721,9 @@ class OoohBoi_Better_Templates_Library {
 		wp_mkdir_p( $temp_loc );
 
 		foreach( $all_template as $template_id ) {
+
+			$template_id = absint( $template_id );
+			if( ! self::btl_can_export_template( $template_id ) ) continue; // skip templates the user can't edit
 
 			$template_data = self::btl_prepare_template_export( $template_id );
 			if( is_wp_error( $template_data ) ) continue; // ignore!

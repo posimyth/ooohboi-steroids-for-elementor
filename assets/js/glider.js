@@ -4,6 +4,53 @@
     
     var $window = $( w ); 
 
+    /**
+     * Build the Glider navigation icons without injecting raw settings into HTML.
+     * Font icons: class names are restricted to [A-Za-z0-9 _-].
+     * SVG icons: only same-origin .svg files are fetched, and scripts, event handlers
+     * and javascript:/data: links are stripped before the SVG is inserted.
+     */
+    var obGliderIconClass = function( value ) {
+        return String( value === undefined || value === null ? '' : value ).replace( /[^A-Za-z0-9 _-]/g, '' );
+    };
+    var obGliderSanitizeSvg = function( svg ) {
+        $( svg ).find( 'script, foreignObject, iframe, embed, object, set' ).remove();
+        $( svg ).find( '*' ).addBack().each( function() {
+            var el = this;
+            if( /^animate/i.test( el.nodeName ) && /href/i.test( el.getAttribute( 'attributeName' ) || '' ) ) {
+                $( el ).remove();
+                return;
+            }
+            $.each( $.makeArray( el.attributes ), function( i, attr ) {
+                var name = attr.name.toLowerCase();
+                if( 0 === name.indexOf( 'on' ) || ( /href$/.test( name ) && /^\s*(javascript|data|vbscript):/i.test( attr.value ) ) ) {
+                    el.removeAttribute( attr.name );
+                }
+            } );
+        } );
+        return svg;
+    };
+    var obGliderSetIcons = function( next, prev, value ) {
+        if( 'string' === typeof value ) {
+            var icon_class = obGliderIconClass( value );
+            next.empty().append( $( '<i aria-hidden="true"></i>' ).addClass( icon_class ) );
+            prev.empty().append( $( '<i aria-hidden="true"></i>' ).addClass( icon_class ).addClass( 'fa-flip-horizontal' ) );
+            return;
+        }
+        var url = ( value && 'object' === typeof value ) ? value.url : '';
+        if( ! url || 'string' !== typeof url ) return;
+        var link = document.createElement( 'a' );
+        link.href = url;
+        if( link.protocol + '//' + link.host !== w.location.protocol + '//' + w.location.host || ! /\.svg$/i.test( link.pathname ) ) return;
+        $.get( link.href, null, function( data ) {
+            var svg = $( 'svg', data )[ 0 ];
+            if( ! svg ) return;
+            obGliderSanitizeSvg( svg );
+            next.empty().append( document.adoptNode( svg.cloneNode( true ) ) );
+            prev.empty().append( document.adoptNode( svg.cloneNode( true ) ) );
+        }, 'xml' );
+    };
+
 	function debounce(func, wait, immediate) {
 		var timeout;
 		return function() {
@@ -191,21 +238,7 @@
 
                 if( ! $.isEmptyObject( settingz.icon_obj ) ) {
 
-                    if( 'string' === typeof settingz.icon_obj.value ) {
-
-                        default_next.html( '<i aria-hidden="true" class="' + settingz.icon_obj.value + '"></i>' );
-                        deafult_prev.html( '<i aria-hidden="true" class="' + settingz.icon_obj.value + ' fa-flip-horizontal"></i>' );
-
-                    } else {
-
-                        $.get( settingz.icon_obj.value, null, function( data ) {
-                            default_next.html( document.adoptNode( $( 'svg', data )[ 0 ] ) );
-                        }, 'xml' );
-                        $.get( settingz.icon_obj.value, null, function( data ) {
-                            deafult_prev.html( document.adoptNode( $( 'svg', data )[ 0 ] ) );
-                        }, 'xml' );
-
-                    }
+                    obGliderSetIcons( default_next, deafult_prev, settingz.icon_obj.value );
 
                 }
 
@@ -350,21 +383,7 @@
 
                 if( ! $.isEmptyObject( settingz.icon_obj ) ) {
 
-                    if( 'string' === typeof settingz.icon_obj.value ) {
-
-                        default_next.html( '<i aria-hidden="true" class="' + settingz.icon_obj.value + '"></i>' );
-                        deafult_prev.html( '<i aria-hidden="true" class="' + settingz.icon_obj.value + ' fa-flip-horizontal"></i>' );
-
-                    } else {
-
-                        $.get( settingz.icon_obj.value, null, function( data ) {
-                            default_next.html( document.adoptNode( $( 'svg', data )[ 0 ] ) );
-                        }, 'xml' );
-                        $.get( settingz.icon_obj.value, null, function( data ) {
-                            deafult_prev.html( document.adoptNode( $( 'svg', data )[ 0 ] ) );
-                        }, 'xml' );
-
-                    }
+                    obGliderSetIcons( default_next, deafult_prev, settingz.icon_obj.value );
 
                 }
                 
