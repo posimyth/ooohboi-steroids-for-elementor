@@ -13,7 +13,7 @@
  * Requires PHP:           7.4
  * Tested up to:           7.2
  * Elementor tested up to: 4.4
- * Elementor Pro tested up to: 4.4
+ * Elementor Pro tested up to: 4.2
  */
 
 use Elementor\Core\Settings\Manager as SettingsManager;
