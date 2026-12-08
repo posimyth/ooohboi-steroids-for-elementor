@@ -3,8 +3,8 @@ Contributors: OoohBoi, elementoraddon
 Tags: page-builder, elementor, add-on, background-overlay, vertical text, ghost elements, overlapping columns
 Donate link: https://www.paypal.me/ooohboi
 Requires at least: 6.0
-Tested up to: 7.0
-Stable tag: 2.1.27
+Tested up to: 7.2
+Stable tag: 2.1.29
 Requires PHP: 7.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0
@@ -54,6 +54,19 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 
 == Changelog == 
+
+= 2.1.29 =
+- Security : Better Templates Library : Template export now checks that the user can edit the template, and only accepts the export action.
+- Security : Better Templates Library : Fixed stored XSS through template titles in the admin list and editor.
+- Security : Glider : Fixed DOM XSS through the navigation icon setting. SVG icons now load only from the same site and are sanitized.
+- Security : Teleporter : Fixed DOM XSS through the element ID, effect and overlay colour settings.
+- Security : Settings : Options import, export and reset now check the nonce and user capability, and only work on the plugin's own settings.
+- Security : WDesignKit notice : The install now uses the official WordPress.org download, and the dismiss action requires a logged-in user with the right permissions.
+- Fix : Minor Bug Fixes & Performance Improvements
+
+= 2.1.28 =
+- Fix : Restored Breaking Bad modules that were missing in the editor on classic Section/Column sites under Elementor 4.x.
+- Fix : Minor Bug Fixes & Performance Improvements
 
 = 2.1.27 =
 - Fix : Widget Stalker : Resolved fatal "You can't start a section before the end of the previous section '_section_style'" error causing a white screen on Elementor 4.x.

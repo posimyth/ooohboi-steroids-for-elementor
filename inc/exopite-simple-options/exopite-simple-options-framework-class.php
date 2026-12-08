@@ -566,19 +566,38 @@ if ( ! class_exists( 'Exopite_Simple_Options_Framework' ) ) :
 			return $plugins;
 		}
 
+		/**
+		 * Check an import/export/reset request: valid nonce, the panel's capability,
+		 * and only this panel's own option may be touched.
+		 *
+		 * @since 2.1.29
+		 */
+		protected function backup_request_allowed( $option_key, $nonce ) {
+
+			if ( empty( $nonce ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $nonce ) ), 'exopite_sof_backup' ) ) {
+				return false;
+			}
+
+			$capability = ! empty( $this->config['capability'] ) ? $this->config['capability'] : 'manage_options';
+			if ( ! current_user_can( $capability ) ) {
+				return false;
+			}
+
+			return ( '' !== $option_key && $option_key === sanitize_key( $this->unique ) );
+
+		}
+
 		public function import_options() {
 
 			$retval = 'error';
 
-			$nonce_v = wp_verify_nonce( $_POST['wpnonce'], 'exopite_sof_backup' );
-			$nonce = $_POST['wpnonce'];
+			$option_key = isset( $_POST['unique'] ) ? sanitize_key( wp_unslash( $_POST['unique'] ) ) : '';
+			$nonce      = isset( $_POST['wpnonce'] ) ? $_POST['wpnonce'] : '';
 
-			if ( isset( $_POST['unique'] ) && ! empty( $_POST['value'] ) && isset( $_POST['wpnonce'] ) && wp_verify_nonce( $_POST['wpnonce'], 'exopite_sof_backup' ) ) {
-
-				$option_key = sanitize_key( $_POST['unique'] );
+			if ( ! empty( $_POST['value'] ) && $this->backup_request_allowed( $option_key, $nonce ) ) {
 
 				//Using json_decode
-				$value = json_decode( stripslashes( $_POST['value'] ), true );
+				$value = json_decode( wp_unslash( $_POST['value'] ), true );
 
 				if ( is_array( $value ) ) {
 
@@ -595,9 +614,10 @@ if ( ! class_exists( 'Exopite_Simple_Options_Framework' ) ) :
 
 		public function export_options() {
 
-			if ( isset( $_GET['export'] ) && isset( $_GET['wpnonce'] ) && wp_verify_nonce( $_GET['wpnonce'], 'exopite_sof_backup' ) ) {
+			$option_key = isset( $_GET['export'] ) ? sanitize_key( wp_unslash( $_GET['export'] ) ) : '';
+			$nonce      = isset( $_GET['wpnonce'] ) ? $_GET['wpnonce'] : '';
 
-				$option_key = sanitize_key( $_GET['export'] );
+			if ( $this->backup_request_allowed( $option_key, $nonce ) ) {
 
 				header( 'Content-Type: plain/text' );
 				header( 'Content-disposition: attachment; filename=exopite-sof-options-' . gmdate( 'd-m-Y' ) . '.txt' );
@@ -606,7 +626,7 @@ if ( ! class_exists( 'Exopite_Simple_Options_Framework' ) ) :
 				header( 'Expires: 0' );
 
 				// Using json_encode()
-				echo json_encode( get_option( $option_key ) );
+				echo wp_json_encode( get_option( $option_key ) );
 
 			}
 
@@ -617,9 +637,12 @@ if ( ! class_exists( 'Exopite_Simple_Options_Framework' ) ) :
 
 			$retval = 'error';
 
-			if ( isset( $_POST['unique'] ) && isset( $_POST['wpnonce'] ) && wp_verify_nonce( $_POST['wpnonce'], 'exopite_sof_backup' ) ) {
+			$option_key = isset( $_POST['unique'] ) ? sanitize_key( wp_unslash( $_POST['unique'] ) ) : '';
+			$nonce      = isset( $_POST['wpnonce'] ) ? $_POST['wpnonce'] : '';
 
-				delete_option( sanitize_key( $_POST['unique'] ) );
+			if ( $this->backup_request_allowed( $option_key, $nonce ) ) {
+
+				delete_option( $option_key );
 
 				$retval = 'success';
 

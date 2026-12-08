@@ -6,6 +6,21 @@
     
     var $window = $( w );
 
+    /* Security: build the Teleporter overlay as DOM nodes, never by concatenating settings into HTML */
+    var obSafeToken = function( value ) {
+        return String( value === undefined || value === null ? '' : value ).replace( /[^A-Za-z0-9_-]/g, '' );
+    };
+    var obBuildTeleporterElement = function( elementId, effect, overlayColor ) {
+        var safe_id = obSafeToken( elementId );
+        var wrapper = $( '<div></div>' )
+            .addClass( 'ob-teleporter-' + safe_id )
+            .addClass( 'ob-tele-eff-' + obSafeToken( effect ) )
+            .attr( 'data-id-teleporter', safe_id );
+        var overlay = $( '<div class="ob-tele-overlay"></div>' );
+        if( overlayColor ) overlay.css( 'background-color', String( overlayColor ) );
+        return wrapper.append( overlay );
+    };
+
     $window.on( 'elementor/frontend/init', function() {
 
         var SectionExtends = elementorModules.frontend.handlers.Base.extend( {
@@ -222,7 +237,7 @@
 
                 var this_ob = this;
                 var myself  = this.$element;
-                var my_id   = this.$element.attr( 'data-id' ); 
+                var my_id   = obSafeToken( this.$element.attr( 'data-id' ) ); 
 
                 // default classes
                 if( 'no-tablet' === this.getElementSettings( '_ob_teleporter_no_pass_tablet' ) ) 
@@ -238,8 +253,7 @@
                 parent_section.css( 'overflow', 'hidden' ); 
 
                 // new element & effect
-                var hover_effect  = this.getElementSettings( '_ob_teleporter_pass_effect' );
-                var hover_element = '<div class="ob-teleporter-' + my_id + ' ob-tele-eff-' + hover_effect + '" data-id-teleporter="' + my_id + '"><div class="ob-tele-overlay" style="background-color: ' + this.getElementSettings( '_ob_teleporter_overlay_color' ) + ';"></div></div>';
+                var hover_element = obBuildTeleporterElement( my_id, this.getElementSettings( '_ob_teleporter_pass_effect' ), this.getElementSettings( '_ob_teleporter_overlay_color' ) );
 
                 if( ! $( '.ob-teleporter-' + my_id ).length ) this.$element.prepend( hover_element );
 
@@ -307,7 +321,7 @@
                 }
 
                 var myself = this.$element;
-                var my_id  = this.$element.attr( 'data-id' ); 
+                var my_id  = obSafeToken( this.$element.attr( 'data-id' ) ); 
 
                 // default classes
                 if( 'no-tablet' === teleporter_settings._ob_teleporter_no_pass_tablet ) 
@@ -364,8 +378,7 @@
                 parent_section.css( 'overflow', 'hidden' );
 
                 // new element
-                var hover_effect  = teleporter_settings._ob_teleporter_pass_effect;
-                var hover_element = '<div class="ob-teleporter-' + my_id + ' ob-tele-eff-' + hover_effect + '" data-id-teleporter="' + my_id + '"><div class="ob-tele-overlay" style="background-color: ' + teleporter_settings._ob_teleporter_overlay_color + ';"></div>';
+                var hover_element = obBuildTeleporterElement( my_id, teleporter_settings._ob_teleporter_pass_effect, teleporter_settings._ob_teleporter_overlay_color );
 
                 if( ! $( '.ob-teleporter-' + my_id ).length ) this.$element.prepend( hover_element );
 

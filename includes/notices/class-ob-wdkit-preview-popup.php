@@ -84,7 +84,6 @@ if ( ! class_exists( 'Ob_Wdkit_Preview_Popup' ) ) {
 			add_action( 'wp_ajax_ob_install_wdkit', array( $this, 'ob_install_wdkit' ) );
 
 			add_action( 'wp_ajax_ob_dont_show_again', array( $this, 'ob_dont_show_again' ) );
-			add_action( 'wp_ajax_nopriv_ob_dont_show_again', array( $this, 'ob_dont_show_again' ) );
 
 			add_action( 'elementor/editor/footer', array( $this, 'tp_wdkit_preview_html_popup' ) );
 		}
@@ -149,27 +148,23 @@ if ( ! class_exists( 'Ob_Wdkit_Preview_Popup' ) ) {
 			include_once ABSPATH . 'wp-admin/includes/class-automatic-upgrader-skin.php';
 			include_once ABSPATH . 'wp-admin/includes/class-plugin-upgrader.php';
 
-			$result   = array();
-			$response = wp_remote_post(
-				'http://api.wordpress.org/plugins/info/1.0/',
+			include_once ABSPATH . 'wp-admin/includes/plugin-install.php';
+
+			$result      = array();
+			$plugin_info = plugins_api(
+				'plugin_information',
 				array(
-					'body' => array(
-						'action'  => 'plugin_information',
-						'request' => serialize(
-							(object) array(
-								'slug'   => 'wdesignkit',
-								'fields' => array(
-									'version' => false,
-								),
-							)
-						),
+					'slug'   => 'wdesignkit',
+					'fields' => array(
+						'sections' => false,
 					),
 				)
 			);
 
-			$plugin_info = unserialize( wp_remote_retrieve_body( $response ) );
+			$download_link = ( ! is_wp_error( $plugin_info ) && ! empty( $plugin_info->download_link ) ) ? esc_url_raw( $plugin_info->download_link ) : '';
 
-			if ( ! $plugin_info ) {
+			// Only install packages served from WordPress.org.
+			if ( ! $download_link || 'downloads.wordpress.org' !== wp_parse_url( $download_link, PHP_URL_HOST ) ) {
 				wp_send_json_error( array( 'content' => __( 'Failed to retrieve plugin information.', 'ooohboi-steroids' ) ) );
 			}
 
@@ -180,7 +175,7 @@ if ( ! class_exists( 'Ob_Wdkit_Preview_Popup' ) ) {
 
 			if ( ! isset( $installed_plugins[ $plugin_basename ] ) && empty( $installed_plugins[ $plugin_basename ] ) ) {
 
-				$installed         = $upgrader->install( $plugin_info->download_link );
+				$installed         = $upgrader->install( $download_link );
 				$activation_result = activate_plugin( $plugin_basename );
 
 				$success = null === $activation_result;
@@ -206,6 +201,10 @@ if ( ! class_exists( 'Ob_Wdkit_Preview_Popup' ) ) {
 		public function ob_dont_show_again() {
 
 			check_ajax_referer( 'Ooohboi_Wdkit_Preview_Popup', 'security' );
+
+			if ( ! current_user_can( 'edit_posts' ) ) {
+				wp_send_json( $this->tp_response( 'Invalid Permission.', 'Something went wrong.', false ) );
+			}
 
 			$option_value = get_option( $this->db_preview_popup_key );
 			if ( ! empty( $option_value ) && 'yes' === $option_value ) {
