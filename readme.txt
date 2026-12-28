@@ -4,7 +4,7 @@ Tags: page-builder, elementor, add-on, background-overlay, vertical text, ghost 
 Donate link: https://www.paypal.me/ooohboi
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 2.1.29
+Stable tag: 2.1.30
 Requires PHP: 7.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0
@@ -54,6 +54,9 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 
 == Changelog == 
+
+= 2.1.30 =
+- Added : Breaking Bad : New option to keep Breaking Bad running on existing Sections/Columns when Elementor Containers are active.
 
 = 2.1.29 =
 - Security : Better Templates Library : Template export now checks that the user can edit the template, and only accepts the export action.

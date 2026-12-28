@@ -2,7 +2,7 @@
 /**
  * Plugin Name: OoohBoi Steroids for Elementor
  * Description: An awesome set of tools/options/settings that extend Elementor default/existing widgets and elements. It keeps the editor tidy, saves valuable resources and improves the workflow.
- * Version:     2.1.29
+ * Version:     2.1.30
  * Author:      OoohBoi
  * Author URI:  https://www.youtube.com/c/OoohBoi
  * Plugin URI:  https://wordpress.org/plugins/ooohboi-steroids-for-elementor/
@@ -20,7 +20,7 @@ use Elementor\Core\Settings\Manager as SettingsManager;
 
 defined( 'ABSPATH' ) || die(); // Exit if accessed directly.
 
-define( 'OoohBoi_VERSION', '2.1.29' );
+define( 'OoohBoi_VERSION', '2.1.30' );
 define( 'OoohBoi_FILE', __FILE__ );
 define( 'OoohBoi_URL', plugins_url( '/', __FILE__ ) );
 define( 'OoohBoi_PATH', plugin_dir_path( __FILE__ ) );
@@ -341,6 +341,12 @@ final class OoohBoi_Steroids {
 			);
 		} ); 
 
+		// refresh Elementor CSS when "Breaking Bad with Containers" is switched; the very first save adds the option, later ones update it
+		add_action( 'add_option_steroids_for_elementor', function( $option, $settings ) { 
+			self::ooohboi_refresh_breaking_bad_css( [], $settings );
+		}, 10, 2 );
+		add_action( 'update_option_steroids_for_elementor', [ __CLASS__, 'ooohboi_refresh_breaking_bad_css' ], 10, 2 );
+
 		// init extensions
 		self::ooohboi_init_extensions( $ob_settings_options );
 
@@ -446,6 +452,58 @@ final class OoohBoi_Steroids {
 	}
 
 	/**
+	 * Determine whether Breaking Bad may be loaded.
+	 *
+	 * Breaking Bad only touches the classic Section and Column elements, which Elementor
+	 * keeps registered next to Containers. With Containers active it stays off, unless the
+	 * site owner opts in, because it is "on" by default for every Section and could change
+	 * the layout of the existing ones.
+	 *
+	 * @since 2.1.30
+	 *
+	 * @return bool
+	 */
+	public static function ooohboi_is_breaking_bad_allowed() {
+
+		if( ! self::ooohboi_is_container_active() ) return true;
+
+		return self::ooohboi_keeps_breaking_bad( get_exopite_sof_option( 'steroids_for_elementor' ) );
+
+	}
+
+	/**
+	 * Is the "Breaking Bad with Containers" switch ON in the given plugin settings?
+	 *
+	 * @since 2.1.30
+	 *
+	 * @param mixed $settings The 'steroids_for_elementor' option value.
+	 *
+	 * @return bool
+	 */
+	private static function ooohboi_keeps_breaking_bad( $settings ) {
+		return is_array( $settings ) && isset( $settings[ 'ob_breakingbad_with_containers' ] ) && 'yes' === $settings[ 'ob_breakingbad_with_containers' ];
+	}
+
+	/**
+	 * Clear the CSS and HTML cached by Elementor when "Breaking Bad with Containers" is switched.
+	 *
+	 * Elementor builds the CSS once and saves it. Without this, pages keep the old layout
+	 * until somebody clears the Elementor cache.
+	 *
+	 * @since 2.1.30
+	 *
+	 * @param mixed $old_settings Previous option value.
+	 * @param mixed $new_settings New option value.
+	 */
+	public static function ooohboi_refresh_breaking_bad_css( $old_settings, $new_settings ) {
+
+		if( self::ooohboi_keeps_breaking_bad( $old_settings ) === self::ooohboi_keeps_breaking_bad( $new_settings ) ) return;
+
+		if( ! empty( \Elementor\Plugin::$instance->files_manager ) ) \Elementor\Plugin::$instance->files_manager->clear_cache();
+
+	}
+
+	/**
 	* Init Extensions
 	*
 	* @since 1.4.8
@@ -493,7 +551,10 @@ final class OoohBoi_Steroids {
 
 		/* since 1.9.1 & Elementor 3.6+ */
 		$exclude_with_containers = [];
-		if( $container_active ) $exclude_with_containers = [ 'OoohBoi_Breaking_Bad', 'OoohBoi_PhotoGiraffe', 'OoohBoi_Teleporter', 'OoohBoi_Perspektive' ];
+		if( $container_active ) $exclude_with_containers = [ 'OoohBoi_PhotoGiraffe', 'OoohBoi_Teleporter', 'OoohBoi_Perspektive' ];
+
+		/* since 2.1.30 - Breaking Bad can be kept for the existing Sections & Columns */
+		if( ! self::ooohboi_is_breaking_bad_allowed() ) $exclude_with_containers[] = 'OoohBoi_Breaking_Bad';
 
 		/* since 2.1.3 */
 		$disabled_by_default = [ 'OoohBoi_Better_Templates_Library' ];
@@ -675,8 +736,10 @@ final class OoohBoi_Steroids {
 		include_once plugin_dir_path( __FILE__ ) . 'controls/ooohboi-paginini.php'; // OoohBoi Paginini
 		include_once plugin_dir_path( __FILE__ ) . 'controls/ooohboi-glider.php'; // OoohBoi Glider Slider
 		include_once plugin_dir_path( __FILE__ ) . 'controls/ooohboi-overlaiz.php'; // OoohBoi Overlaiz
-		if( ! self::ooohboi_is_container_active() ) {
+		if( self::ooohboi_is_breaking_bad_allowed() ) {
 			include_once plugin_dir_path( __FILE__ ) . 'controls/ooohboi-breaking-bad.php'; // OoohBoi Breaking Bad
+		}
+		if( ! self::ooohboi_is_container_active() ) {
 			include_once plugin_dir_path( __FILE__ ) . 'controls/ooohboi-photogiraffe.php'; // OoohBoi PhotoGiraffe
 			include_once plugin_dir_path( __FILE__ ) . 'controls/ooohboi-teleporter.php'; // OoohBoi Teleporter
 			include_once plugin_dir_path( __FILE__ ) . 'controls/ooohboi-perspektive.php'; // OoohBoi Perspektive

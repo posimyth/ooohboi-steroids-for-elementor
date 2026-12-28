@@ -145,6 +145,20 @@ $fields[] = array(
             'default'       => 'yes',
         ),
         array(
+            'id'            => 'ob_breakingbad_with_containers', 
+            'title'			=> 'BREAKING BAD WITH CONTAINERS', 
+            'type'			=> 'switcher',
+            'description' => wp_kses_post(
+                sprintf(
+                    /* translators: %1$s opening span tag, %2$s closing span tag */
+                    __( '%1$sKeep Breaking Bad running on your Sections and Columns when the Elementor Container feature is active. Containers are not affected. Breaking Bad itself must be ON as well.%2$s', 'ooohboi-steroids' ),
+                    '<span class="ob-option-desc">',
+                    '</span>'
+                )
+            ),
+            'default'       => 'no',
+        ),
+        array(
             'id'            => 'ob_use_glider', 
             'title'         => 'GLIDER', 
             'type'          => 'switcher',
